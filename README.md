@@ -68,8 +68,11 @@ the coaches.
 ## Deploying
 
 1. **Neon** – create a project, copy the pooled connection string to
-   `DATABASE_URL` and the direct one to `DATABASE_URL_UNPOOLED`, then run
-   `npm run db:migrate` once (and after each schema change).
+   `DATABASE_URL` and the direct one to `DATABASE_URL_UNPOOLED`. Migrations
+   are applied automatically by every production deployment on Vercel
+   (`npm run build:vercel`); a failed migration fails the build and leaves
+   the previous deployment live. Preview deployments never migrate. To
+   migrate by hand, run `npm run db:migrate`.
 2. **Neon Auth** – enable Auth for the project in the Neon console, switch on
    e-mail verification, copy the Auth URL to `NEON_AUTH_BASE_URL` and generate
    `NEON_AUTH_COOKIE_SECRET`.

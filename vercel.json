@@ -1,4 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/cron/sync-sheet", "schedule": "0 2 * * *" }]
+  "buildCommand": "npm run build:vercel",
+  "crons": [
+    {
+      "path": "/api/cron/sync-sheet",
+      "schedule": "0 2 * * *"
+    }
+  ]
 }
