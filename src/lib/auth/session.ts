@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { members } from "@/db/schema";
 import { DEV_AUTH_COOKIE, isDevAuth, neonAuth, SIGN_IN_PATH } from "./neon";
-import { canAdminister, type Viewer } from "./permissions";
+import { canManageMembers, type Viewer } from "./permissions";
 
 export type SessionUser = { email: string; name: string | null; emailVerified: boolean };
 
@@ -85,8 +85,9 @@ export async function requireViewer(): Promise<Viewer> {
   return access.viewer;
 }
 
-export async function requireAdmin(): Promise<Viewer> {
+/** For the Admin page: the federation, or a club admin managing their club's access. */
+export async function requireMemberManager(): Promise<Viewer> {
   const viewer = await requireViewer();
-  if (!canAdminister(viewer)) redirect("/");
+  if (!canManageMembers(viewer)) redirect("/");
   return viewer;
 }

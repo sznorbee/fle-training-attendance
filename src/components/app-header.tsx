@@ -1,14 +1,8 @@
 import { AccountSheet } from "@/components/account-sheet";
 import { NavLinks, type NavLink } from "@/components/nav-links";
-import { canAdminister, canRecordAttendance, type Viewer } from "@/lib/auth/permissions";
+import { canManageMembers, canRecordAttendance, ROLE_LABEL, type Viewer } from "@/lib/auth/permissions";
 import { requireViewer } from "@/lib/auth/session";
 import { getClubCode } from "@/server/roster";
-
-const ROLE_LABEL: Record<Viewer["role"], string> = {
-  federation: "Federation",
-  coach: "Coach",
-  athlete: "Athlete",
-};
 
 function navLinks(viewer: Viewer): NavLink[] {
   if (!canRecordAttendance(viewer)) {
@@ -17,7 +11,7 @@ function navLinks(viewer: Viewer): NavLink[] {
   return [
     { href: "/attendance", label: "Attendance" },
     { href: "/overview", label: "Overview" },
-    ...(canAdminister(viewer) ? [{ href: "/admin", label: "Admin" }] : []),
+    ...(canManageMembers(viewer) ? [{ href: "/admin", label: "Admin" }] : []),
   ];
 }
 

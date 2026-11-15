@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireAdmin } from "@/lib/auth/session";
+import { assignableRoles, canAdminister } from "@/lib/auth/permissions";
+import { requireMemberManager } from "@/lib/auth/session";
 import { listMembers } from "@/server/members";
-import { listAthletes, listClubs } from "@/server/roster";
+import { getClubCode, listAthletes, listClubs } from "@/server/roster";
 import { countPendingMarks, getLastSyncRun, isSheetSyncConfigured } from "@/server/sync";
 import { ImportForm, MembersPanel, SyncForm } from "./admin-forms";
 
@@ -13,21 +14,13 @@ export const metadata: Metadata = { title: "Admin" };
 const formatDateTime = (date: Date) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Luxembourg" }).format(date);
 
-async function Admin() {
-  const viewer = await requireAdmin();
-  const [members, clubs, athletes, pending, lastRun] = await Promise.all([
-    listMembers(),
-    listClubs(),
-    listAthletes(viewer),
-    countPendingMarks(),
-    getLastSyncRun(),
-  ]);
+/** Importing the file and the sheet sync: federation only. */
+async function FederationTools() {
+  const [pending, lastRun] = await Promise.all([countPendingMarks(), getLastSyncRun()]);
   const syncConfigured = isSheetSyncConfigured();
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
-
       <Card>
         <CardHeader>
           <CardTitle>Import the attendance file</CardTitle>
@@ -67,17 +60,44 @@ async function Admin() {
           <SyncForm disabled={!syncConfigured} />
         </CardContent>
       </Card>
+    </>
+  );
+}
+
+async function Admin() {
+  const viewer = await requireMemberManager();
+  const isFederation = canAdminister(viewer);
+  const [members, clubs, athletes, clubCode] = await Promise.all([
+    listMembers(viewer),
+    listClubs(),
+    listAthletes(viewer),
+    getClubCode(viewer),
+  ]);
+
+  return (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
+
+      {isFederation && <FederationTools />}
 
       <Card>
         <CardHeader>
           <CardTitle>People and access</CardTitle>
           <CardDescription>
-            Access is granted by e-mail address: the person signs up with that address and gets the role below. Coaches
-            record attendance for their club, athletes see their own record, the federation sees and edits everything.
+            Access is granted by e-mail address: the person signs up with that address and gets the role you choose.{" "}
+            {isFederation
+              ? "Club admins manage the coaches and athletes of their own club."
+              : `You manage the coaches and athletes of ${clubCode ?? "your club"}.`}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <MembersPanel members={members} clubs={clubs} athletes={athletes} />
+          <MembersPanel
+            members={members}
+            // Only the federation chooses a club; a club admin's entries are for their own club.
+            clubs={isFederation ? clubs : []}
+            athletes={athletes}
+            roles={assignableRoles(viewer)}
+          />
         </CardContent>
       </Card>
     </>

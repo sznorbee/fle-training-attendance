@@ -17,7 +17,7 @@ sheet once a day.
 | `/attendance` | coaches, federation | Record one day: pick it in the week strip, tap a name once for present and twice for lesson, use ⋯ for absent or a reason, then "Finish" marks the rest absent (with undo) |
 | `/overview` | coaches, federation | Month grid like the spreadsheet, with +, −, % and lessons |
 | `/athletes/[id]` | everyone allowed to see that athlete | Season summary and month-by-month record |
-| `/admin` | federation | Import the .xlsx, manage who has access, run/inspect the sheet sync |
+| `/admin` | federation, club admins | Manage who has access (club admins: their own club only); federation also imports the .xlsx and runs/inspects the sheet sync |
 
 ### Roles
 
@@ -27,6 +27,7 @@ with that address and receives the role:
 | Role | Sees | Edits |
 | --- | --- | --- |
 | `federation` | every club and squad | everything, plus import, access and sync |
+| `club_admin` | athletes of their own club | attendance of their own club, plus access for that club's coaches and athletes |
 | `coach` | athletes of their own club | attendance of their own club |
 | `athlete` | their own record | nothing |
 

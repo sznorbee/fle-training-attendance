@@ -12,7 +12,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-export const roleEnum = pgEnum("member_role", ["federation", "coach", "athlete"]);
+export const roleEnum = pgEnum("member_role", ["federation", "club_admin", "coach", "athlete"]);
 
 /** `cleared` keeps the row so the next sheet sync can blank the cell. */
 export const markStatusEnum = pgEnum("mark_status", [

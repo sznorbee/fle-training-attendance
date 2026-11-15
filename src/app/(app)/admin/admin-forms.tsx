@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { Club, Role } from "@/db/schema";
+import { ROLE_LABEL } from "@/lib/auth/permissions";
 import type { MemberRow } from "@/server/members";
 import type { RosterAthlete } from "@/server/roster";
 import { importAction, removeMemberAction, saveMemberAction, syncAction, type FormState } from "./actions";
@@ -70,28 +71,48 @@ export function SyncForm({ disabled }: { disabled: boolean }) {
 }
 
 const ROLE_HELP: Record<Role, string> = {
+  club_admin: "Records attendance for one club and gives access to its coaches and athletes.",
   coach: "Records attendance for the athletes of one club.",
   athlete: "Sees their own attendance, nothing else.",
   federation: "Sees and edits every club, and manages this page.",
 };
 
-type MembersPanelProps = { members: MemberRow[]; clubs: Club[]; athletes: RosterAthlete[] };
+type MembersPanelProps = {
+  members: MemberRow[];
+  /** Clubs to choose from; empty when the club is fixed (a club admin's own club). */
+  clubs: Club[];
+  athletes: RosterAthlete[];
+  /** Roles the signed-in person may hand out. */
+  roles: Role[];
+};
 
 /** The access form plus the list of people; "Edit" loads a person into the form. */
-export function MembersPanel({ members, clubs, athletes }: MembersPanelProps) {
+export function MembersPanel({ members, clubs, athletes, roles }: MembersPanelProps) {
   const [editing, setEditing] = useState<MemberRow | null>(null);
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
+  /** The address saved last, and a counter that gives the form a fresh start after each save. */
+  const [saved, setSaved] = useState<{ email: string; count: number }>({ email: "", count: 0 });
 
   return (
     <div className="flex flex-col gap-5">
       <MemberForm
         // Remount to load the chosen person (or to empty the form again).
-        key={editing?.id ?? "new"}
+        key={`${editing?.id ?? "new"}-${saved.count}`}
         member={editing}
         clubs={clubs}
         athletes={athletes}
-        onDone={() => setEditing(null)}
+        roles={roles}
+        onCancel={() => setEditing(null)}
+        onSaved={(email) => {
+          setEditing(null);
+          setSaved((current) => ({ email, count: current.count + 1 }));
+        }}
       />
+      {saved.email && (
+        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          Access saved for {saved.email}.
+        </p>
+      )}
 
       <ul className="flex flex-col divide-y border-t">
         {members.map((member) => (
@@ -108,9 +129,7 @@ export function MembersPanel({ members, clubs, athletes }: MembersPanelProps) {
                   .join(" · ") || "—"}
               </p>
             </div>
-            <Badge variant="secondary" className="capitalize">
-              {member.role}
-            </Badge>
+            <Badge variant="secondary">{ROLE_LABEL[member.role]}</Badge>
             <div className="flex gap-2">
               {confirmingId === member.id ? (
                 <>
@@ -148,11 +167,20 @@ export function MembersPanel({ members, clubs, athletes }: MembersPanelProps) {
   );
 }
 
-type MemberFormProps = Omit<MembersPanelProps, "members"> & { member: MemberRow | null; onDone: () => void };
+type MemberFormProps = Omit<MembersPanelProps, "members"> & {
+  member: MemberRow | null;
+  onCancel: () => void;
+  onSaved: (email: string) => void;
+};
 
-function MemberForm({ member, clubs, athletes, onDone }: MemberFormProps) {
-  const [state, action, pending] = useActionState(saveMemberAction, null);
-  const [role, setRole] = useState<Role>(member?.role ?? "coach");
+function MemberForm({ member, clubs, athletes, roles, onCancel, onSaved }: MemberFormProps) {
+  const [state, action, pending] = useActionState(async (previous: FormState, formData: FormData) => {
+    const result = await saveMemberAction(previous, formData);
+    if (result?.ok) onSaved(String(formData.get("email")));
+    return result;
+  }, null);
+  const [role, setRole] = useState<Role>(member?.role ?? roles[0]);
+  const needsClub = (role === "coach" || role === "club_admin") && clubs.length > 0;
 
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -177,12 +205,14 @@ function MemberForm({ member, clubs, athletes, onDone }: MemberFormProps) {
         <Label>
           Role
           <NativeSelect name="role" value={role} onChange={(event) => setRole(event.target.value as Role)}>
-            <option value="coach">Coach</option>
-            <option value="athlete">Athlete</option>
-            <option value="federation">Federation</option>
+            {roles.map((option) => (
+              <option key={option} value={option}>
+                {ROLE_LABEL[option]}
+              </option>
+            ))}
           </NativeSelect>
         </Label>
-        {role === "coach" && (
+        {needsClub && (
           <Label>
             Club
             <NativeSelect name="clubId" defaultValue={member?.clubId ?? ""} required>
@@ -215,12 +245,12 @@ function MemberForm({ member, clubs, athletes, onDone }: MemberFormProps) {
           {member ? "Save changes" : "Give access"}
         </Button>
         {member && (
-          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={onDone}>
+          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={onCancel}>
             Cancel
           </Button>
         )}
       </div>
-      <Feedback state={state} success="Access saved." />
+      <Feedback state={state} success={null} />
     </form>
   );
 }
