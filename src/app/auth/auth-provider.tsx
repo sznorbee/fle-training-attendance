@@ -26,7 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       redirectTo="/"
       // Neon Auth e-mails a 6-digit code; this shows the screen to enter it.
       emailVerification={{ otp: true }}
-      defaultTheme="light"
+      defaultTheme="system"
       Link={Link}
     >
       {isClient ? children : null}

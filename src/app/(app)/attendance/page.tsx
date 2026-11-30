@@ -94,7 +94,7 @@ async function Attendance({ searchParams }: Props) {
               aria-current={chip.id === squadId ? "true" : undefined}
               className={cn(
                 "inline-flex h-11 items-center rounded-full border px-4 text-sm font-medium capitalize outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                chip.id === squadId ? "border-foreground bg-foreground text-white" : "border-input bg-card hover:bg-accent",
+                chip.id === squadId ? "border-foreground bg-foreground text-background" : "border-input bg-card hover:bg-accent",
               )}
             >
               {chip.label.toLowerCase()} {chip.count}

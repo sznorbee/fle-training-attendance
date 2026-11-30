@@ -15,7 +15,7 @@ function SheetContent({ className, children, ...props }: React.ComponentProps<ty
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
         data-slot="sheet-overlay"
-        className="fixed inset-0 z-50 bg-foreground/40 motion-safe:animate-[sheet-fade_150ms_ease-out]"
+        className="fixed inset-0 z-50 bg-black/50 motion-safe:animate-[sheet-fade_150ms_ease-out]"
       />
       <SheetPrimitive.Content
         data-slot="sheet-content"

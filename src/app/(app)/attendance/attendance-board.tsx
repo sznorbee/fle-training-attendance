@@ -27,11 +27,11 @@ const markLabel = (mark: BoardMark | undefined) =>
   !mark ? "Not recorded" : mark.status === "other" ? (mark.note ?? "Other") : MARK_STYLE[mark.status].label;
 
 const PILL_CLASS: Record<RecordableStatus | "open", string> = {
-  present: "border-primary bg-primary text-white",
-  lesson: "border-foreground bg-foreground text-white",
-  absent: "border-orange-600 bg-white text-orange-800",
-  other: "border-slate-400 bg-slate-100 text-foreground",
-  open: "border-dashed border-slate-400 bg-card text-muted-foreground",
+  present: "border-primary bg-primary text-primary-foreground",
+  lesson: "border-foreground bg-foreground text-background",
+  absent: "border-absent-strong bg-card text-absent",
+  other: "border-other-border bg-other-soft text-foreground",
+  open: "border-dashed border-other-border bg-card text-muted-foreground",
 };
 
 export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
@@ -151,7 +151,7 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
         {visible.length === 0 && <li className="py-6 text-center text-muted-foreground">No athlete matches “{query}”.</li>}
       </ul>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_12px_rgb(20_33_61/0.06)]">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_12px_var(--bar-shadow)]">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold sm:text-base">
@@ -196,7 +196,7 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
 function SaveStatus({ state, saving, unrecorded }: { state: SaveState; saving: boolean; unrecorded: number }) {
   if (state.kind === "error") {
     return (
-      <p role="alert" className="text-sm font-medium text-red-700">
+      <p role="alert" className="text-sm font-medium text-danger">
         Not saved: {state.message}
       </p>
     );
@@ -229,8 +229,8 @@ function AthleteRow({ athlete, mark, expanded, onToggleExpanded, onChange }: Row
     <li
       className={cn(
         "overflow-hidden rounded-2xl border bg-card",
-        mark?.status === "absent" && "border-orange-300 bg-orange-50",
-        (mark?.status === "present" || mark?.status === "lesson") && "border-blue-200",
+        mark?.status === "absent" && "border-absent-border bg-absent-soft",
+        (mark?.status === "present" || mark?.status === "lesson") && "border-present-border",
       )}
     >
       <div className="flex items-stretch">
@@ -302,7 +302,7 @@ function MoreOptions({ mark, onChange }: Pick<RowProps, "mark" | "onChange">) {
               variant="outline"
               aria-pressed={current}
               disabled={current}
-              className={cn(optionClass, current ? cn(PILL_CLASS[status], "disabled:opacity-100") : status === "absent" && "border-orange-600 text-orange-800")}
+              className={cn(optionClass, current ? cn(PILL_CLASS[status], "disabled:opacity-100") : status === "absent" && "border-absent-strong text-absent")}
               onClick={() => onChange({ status, note: null })}
             >
               {MARK_STYLE[status].label}

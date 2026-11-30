@@ -1,8 +1,12 @@
 @import "tailwindcss";
 @import "@neondatabase/auth-ui/tailwind";
 
+/* Dark mode follows the `dark` class on <html>, set before the first paint (see lib/theme-script.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* shadcn/ui design tokens: light ground, navy ink, blue accent. */
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
   --background: #f6f7f9;
   --foreground: #14213d;
@@ -22,6 +26,74 @@
   --border: #e3e7ee;
   --input: #d5dae3;
   --ring: #6b8ae6;
+
+  /* Attendance marks: present/lesson blue and navy, absent orange, "other" grey. */
+  --present-soft: #dbeafe;
+  --present-soft-foreground: #1e3a8a;
+  --present-border: #bfdbfe;
+  --absent: #9a3412;
+  --absent-strong: #ea580c;
+  --absent-soft: #fff7ed;
+  --absent-soft-foreground: #7c2d12;
+  --absent-border: #fdba74;
+  --other-soft: #f1f5f9;
+  --other-soft-foreground: #334155;
+  --other-border: #94a3b8;
+
+  /* Feedback messages. */
+  --success-soft: #ecfdf5;
+  --success-foreground: #064e3b;
+  --success-border: #a7f3d0;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-foreground: #991b1b;
+  --danger-border: #fecaca;
+  --warning-foreground: #92400e;
+  --bar-shadow: rgb(20 33 61 / 0.06);
+}
+
+/* Dark: deep slate ground, light ink, lighter blue accent. Contrast checked
+   for body text (≥ 4.5:1) and for the marks against the card colour. */
+:root.dark {
+  color-scheme: dark;
+  --background: #0f1419;
+  --foreground: #f2f5f8;
+  --card: #1a222c;
+  --popover: #1a222c;
+  --primary: #60a5fa;
+  --primary-foreground: #0b1b33;
+  --secondary: #26313d;
+  --secondary-foreground: #f2f5f8;
+  --muted: #222c37;
+  --muted-foreground: #a3b1bf;
+  --accent: #26313d;
+  --accent-foreground: #f2f5f8;
+  --destructive: #dc2626;
+  --border: #2b3744;
+  --input: #3a4756;
+  --ring: #60a5fa;
+
+  --present-soft: #1e3a5f;
+  --present-soft-foreground: #dbeafe;
+  --present-border: #2f5a8a;
+  --absent: #fdba74;
+  --absent-strong: #fb923c;
+  --absent-soft: #2b1d14;
+  --absent-soft-foreground: #fed7aa;
+  --absent-border: #9a3412;
+  --other-soft: #26313d;
+  --other-soft-foreground: #e2e8f0;
+  --other-border: #64748b;
+
+  --success-soft: #0f2e24;
+  --success-foreground: #a7f3d0;
+  --success-border: #166534;
+  --danger: #f87171;
+  --danger-soft: #3b1416;
+  --danger-foreground: #fecaca;
+  --danger-border: #7f1d1d;
+  --warning-foreground: #fcd34d;
+  --bar-shadow: rgb(0 0 0 / 0.3);
 }
 
 @theme inline {
@@ -43,6 +115,25 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-present-soft: var(--present-soft);
+  --color-present-soft-foreground: var(--present-soft-foreground);
+  --color-present-border: var(--present-border);
+  --color-absent: var(--absent);
+  --color-absent-strong: var(--absent-strong);
+  --color-absent-soft: var(--absent-soft);
+  --color-absent-soft-foreground: var(--absent-soft-foreground);
+  --color-absent-border: var(--absent-border);
+  --color-other-soft: var(--other-soft);
+  --color-other-soft-foreground: var(--other-soft-foreground);
+  --color-other-border: var(--other-border);
+  --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-border: var(--success-border);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-border: var(--danger-border);
+  --color-warning-foreground: var(--warning-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

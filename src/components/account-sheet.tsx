@@ -1,10 +1,12 @@
 "use client";
 
-import { LogOut, Menu } from "lucide-react";
+import { LogOut, Menu, Monitor, Moon, Sun } from "lucide-react";
 import { signOutAction } from "@/app/auth/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useThemePreference, type ThemePreference } from "@/lib/use-theme";
+import { cn } from "@/lib/utils";
 
 export type Account = { name: string | null; email: string; role: string; club: string };
 
@@ -46,6 +48,8 @@ export function AccountSheet({ account }: { account: Account }) {
           ))}
         </dl>
 
+        <AppearanceChoice />
+
         <form action={signOutAction} className="mt-auto">
           <Button type="submit" variant="outline" className="h-11 w-full">
             <LogOut />
@@ -54,5 +58,45 @@ export function AccountSheet({ account }: { account: Account }) {
         </form>
       </SheetContent>
     </Sheet>
+  );
+}
+
+const APPEARANCES: Array<{ value: ThemePreference; label: string; Icon: typeof Sun }> = [
+  { value: "system", label: "System", Icon: Monitor },
+  { value: "light", label: "Light", Icon: Sun },
+  { value: "dark", label: "Dark", Icon: Moon },
+];
+
+/** System / Light / Dark, remembered on this device. */
+function AppearanceChoice() {
+  const [preference, setPreference] = useThemePreference();
+
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-xs font-medium text-muted-foreground">Appearance</legend>
+      <div className="grid grid-cols-3 gap-1 rounded-lg border bg-muted p-1">
+        {APPEARANCES.map(({ value, label, Icon }) => (
+          <label
+            key={value}
+            className={cn(
+              "flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+              preference === value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <input
+              type="radio"
+              name="appearance"
+              value={value}
+              checked={preference === value}
+              onChange={() => setPreference(value)}
+              className="sr-only"
+            />
+            <Icon className="size-4" aria-hidden />
+            {label}
+          </label>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">“System” follows your device’s setting.</p>
+    </fieldset>
   );
 }

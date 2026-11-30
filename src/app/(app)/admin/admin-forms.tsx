@@ -15,11 +15,11 @@ import { importAction, removeMemberAction, saveMemberAction, syncAction, type Fo
 function Feedback({ state, success }: { state: FormState<unknown>; success: React.ReactNode }) {
   if (!state) return null;
   return state.ok ? (
-    <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+    <div role="status" className="rounded-md border border-success-border bg-success-soft px-3 py-2 text-sm text-success-foreground">
       {success}
     </div>
   ) : (
-    <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+    <p role="alert" className="rounded-md border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger-foreground">
       {state.error}
     </p>
   );
@@ -44,7 +44,7 @@ export function ImportForm() {
                 <li key={sheet.sheet}>
                   <strong>{sheet.sheet}</strong>: {sheet.athletes} athletes, {sheet.marks} marks.
                   {sheet.warnings.map((warning) => (
-                    <span key={warning} className="block text-amber-800">
+                    <span key={warning} className="block text-warning-foreground">
                       {warning}
                     </span>
                   ))}
@@ -109,7 +109,7 @@ export function MembersPanel({ members, clubs, athletes, roles }: MembersPanelPr
         }}
       />
       {saved.email && (
-        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p role="status" className="rounded-md border border-success-border bg-success-soft px-3 py-2 text-sm text-success-foreground">
           Access saved for {saved.email}.
         </p>
       )}

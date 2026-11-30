@@ -70,7 +70,7 @@ export function WeekStrip({ day, today, season, recordedDays, context, hrefFor }
               <span className="text-lg leading-none font-bold">{Number(date.slice(8))}</span>
               <span
                 aria-hidden
-                className={cn("size-1.5 rounded-full", recorded ? (selected ? "bg-white" : "bg-primary") : "bg-transparent")}
+                className={cn("size-1.5 rounded-full", recorded ? (selected ? "bg-background" : "bg-primary") : "bg-transparent")}
               />
             </>
           );
@@ -86,7 +86,7 @@ export function WeekStrip({ day, today, season, recordedDays, context, hrefFor }
                     boxClass,
                     "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                     selected
-                      ? "border-foreground bg-foreground text-white"
+                      ? "border-foreground bg-foreground text-background"
                       : cn("bg-card hover:bg-accent", date === today ? "border-primary" : "border-input"),
                   )}
                 >

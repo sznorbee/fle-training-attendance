@@ -8,10 +8,10 @@ export type RecordableStatus = Exclude<MarkStatus, "cleared">;
  * colour-blind readers and differ in lightness as well as hue.
  */
 export const MARK_STYLE: Record<RecordableStatus, { label: string; symbol: string; className: string }> = {
-  absent: { label: "Absent", symbol: "0", className: "bg-orange-50 text-orange-900 border-orange-400" },
-  present: { label: "Present", symbol: "1", className: "bg-blue-100 text-blue-900 border-blue-200" },
-  lesson: { label: "Lesson", symbol: "2", className: "bg-foreground text-white border-foreground" },
-  other: { label: "Other", symbol: "✱", className: "bg-slate-100 text-slate-700 border-slate-300" },
+  absent: { label: "Absent", symbol: "0", className: "bg-absent-soft text-absent-soft-foreground border-absent-strong" },
+  present: { label: "Present", symbol: "1", className: "bg-present-soft text-present-soft-foreground border-present-border" },
+  lesson: { label: "Lesson", symbol: "2", className: "bg-foreground text-background border-foreground" },
+  other: { label: "Other", symbol: "✱", className: "bg-other-soft text-other-soft-foreground border-other-border" },
 };
 
 /** Quick reasons offered for an "other" mark; anything else can be typed. */
