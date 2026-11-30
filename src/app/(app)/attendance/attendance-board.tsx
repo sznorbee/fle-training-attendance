@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Ellipsis, Search } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { Ellipsis, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { IsoDate } from "@/lib/dates";
@@ -17,12 +17,11 @@ type Props = { day: IsoDate; athletes: RosterAthlete[]; initialMarks: Marks };
 
 type SaveState = { kind: "idle" } | { kind: "saved" } | { kind: "error"; message: string };
 
-/** Tapping a row walks through the common cases: not recorded → present → lesson → not recorded. */
-function nextOnTap(mark: BoardMark | undefined): BoardMark | undefined {
-  if (!mark) return { status: "present", note: null };
-  if (mark.status === "present") return { status: "lesson", note: null };
-  return undefined;
-}
+/** How long the "Undo" for a single change stays on screen. */
+const UNDO_VISIBLE_MS = 8000;
+
+/** A change that can be taken back from the summary bar. */
+type Undo = { message: string; buttonLabel: string; revert: () => void; expires: boolean };
 
 const markLabel = (mark: BoardMark | undefined) =>
   !mark ? "Not recorded" : mark.status === "other" ? (mark.note ?? "Other") : MARK_STYLE[mark.status].label;
@@ -42,8 +41,14 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
   const [query, setQuery] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [confirmingFinish, setConfirmingFinish] = useState(false);
-  /** Athletes marked absent by the last "finish", so it can be undone. */
-  const [undoIds, setUndoIds] = useState<number[]>([]);
+  const [undo, setUndo] = useState<Undo | null>(null);
+
+  // The undo for a single change steps aside after a while; "finish" stays until the next change.
+  useEffect(() => {
+    if (!undo?.expires) return;
+    const timer = setTimeout(() => setUndo(null), UNDO_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
 
   const unrecorded = athletes.filter((athlete) => !marks[athlete.id]);
   const count = (status: RecordableStatus) => athletes.filter((a) => marks[a.id]?.status === status).length;
@@ -53,16 +58,16 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
     : athletes;
 
   /** Applies a change at once, then saves it; puts the old marks back if saving fails. */
-  function apply(changes: Marks, save: () => Promise<ActionResult<unknown>>, after?: (data: unknown) => void) {
+  function apply(changes: Marks, save: () => Promise<ActionResult<unknown>>, undoAfter?: (data: unknown) => Undo) {
     const previous = Object.fromEntries(Object.keys(changes).map((id) => [id, marks[Number(id)]]));
     setMarks((current) => ({ ...current, ...changes }));
     setConfirmingFinish(false);
-    setUndoIds([]);
+    setUndo(null);
     startTransition(async () => {
       const result = await save();
       if (result.ok) {
         setSaveState({ kind: "saved" });
-        after?.(result.data);
+        if (undoAfter) setUndo(undoAfter(result.data));
       } else {
         setMarks((current) => ({ ...current, ...previous }));
         setSaveState({ kind: "error", message: result.error });
@@ -70,10 +75,21 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
     });
   }
 
-  function setMark(athleteId: number, next: BoardMark | undefined) {
-    apply({ [athleteId]: next }, () =>
-      saveMarkAction({ athleteId, day, status: next?.status ?? "cleared", note: next?.note ?? null }),
-    );
+  const saveMark = (athleteId: number, mark: BoardMark | undefined) => () =>
+    saveMarkAction({ athleteId, day, status: mark?.status ?? "cleared", note: mark?.note ?? null });
+
+  function setMark(athlete: RosterAthlete, next: BoardMark | undefined) {
+    const previous = marks[athlete.id];
+    // A first entry is easy to redo; changing an existing one can be taken back.
+    const undoAfter = previous
+      ? (): Undo => ({
+          message: `${athlete.familyName}: ${markLabel(previous)} → ${next ? markLabel(next) : "cleared"}`,
+          buttonLabel: "Undo",
+          expires: true,
+          revert: () => apply({ [athlete.id]: previous }, saveMark(athlete.id, previous)),
+        })
+      : undefined;
+    apply({ [athlete.id]: next }, saveMark(athlete.id, next), undoAfter);
   }
 
   function finish() {
@@ -81,13 +97,19 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
     apply(
       Object.fromEntries(athleteIds.map((id) => [id, { status: "absent", note: null } as BoardMark])),
       () => markUnrecordedAbsentAction({ athleteIds, day }),
-      (markedIds) => setUndoIds(markedIds as number[]),
+      (data) => {
+        const markedIds = data as number[];
+        return {
+          message: `Marked ${markedIds.length} absent`,
+          buttonLabel: `Undo ${markedIds.length} absent`,
+          expires: false,
+          revert: () =>
+            apply(Object.fromEntries(markedIds.map((id) => [id, undefined])), () =>
+              clearMarksAction({ athleteIds: markedIds, day }),
+            ),
+        };
+      },
     );
-  }
-
-  function undoFinish() {
-    const athleteIds = undoIds;
-    apply(Object.fromEntries(athleteIds.map((id) => [id, undefined])), () => clearMarksAction({ athleteIds, day }));
   }
 
   return (
@@ -107,8 +129,8 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
       )}
 
       <p className="text-sm text-muted-foreground">
-        Tap a name once for present, twice for lesson. Use <Ellipsis className="inline size-4" aria-label="the menu" />{" "}
-        for absent or another reason.
+        Tap a name to mark it present. To change a recorded name, tap it and choose. Use{" "}
+        <Ellipsis className="inline size-4" aria-label="the menu" /> for absent or another reason.
       </p>
 
       {/* Bottom padding keeps the last rows clear of the fixed summary bar. */}
@@ -122,7 +144,7 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
             onToggleExpanded={() => setExpandedId(expandedId === athlete.id ? null : athlete.id)}
             onChange={(next) => {
               setExpandedId(null);
-              setMark(athlete.id, next);
+              setMark(athlete, next);
             }}
           />
         ))}
@@ -136,12 +158,18 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
               {count("present") + count("lesson")} present · {count("lesson")} {count("lesson") === 1 ? "lesson" : "lessons"} ·{" "}
               {count("absent")} absent
             </p>
-            <SaveStatus state={saveState} saving={isPending} unrecorded={unrecorded.length} />
+            {undo ? (
+              <p role="status" className="truncate text-sm text-muted-foreground">
+                {undo.message}
+              </p>
+            ) : (
+              <SaveStatus state={saveState} saving={isPending} unrecorded={unrecorded.length} />
+            )}
           </div>
 
-          {undoIds.length > 0 ? (
-            <Button variant="outline" className="h-12 px-4" disabled={isPending} onClick={undoFinish}>
-              Undo {undoIds.length} absent
+          {undo ? (
+            <Button variant="outline" className="h-12 px-4" disabled={isPending} onClick={undo.revert}>
+              {undo.buttonLabel}
             </Button>
           ) : confirmingFinish ? (
             <div className="flex gap-2">
@@ -194,6 +222,8 @@ function AthleteRow({ athlete, mark, expanded, onToggleExpanded, onChange }: Row
   const name = `${athlete.familyName} ${athlete.givenName}`;
   const details = [athlete.clubCode, athlete.coachLabel && `Coach ${athlete.coachLabel}`].filter(Boolean).join(" · ");
   const label = markLabel(mark);
+  const sideButtonClass =
+    "flex items-center justify-center outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset";
 
   return (
     <li
@@ -204,10 +234,13 @@ function AthleteRow({ athlete, mark, expanded, onToggleExpanded, onChange }: Row
       )}
     >
       <div className="flex items-stretch">
+        {/* One tap records an open row. A recorded row only opens its options,
+            so a stray touch never changes what was entered. */}
         <button
           type="button"
-          onClick={() => onChange(nextOnTap(mark))}
-          aria-label={`${name}: ${label}. Tap to change.`}
+          onClick={mark ? onToggleExpanded : () => onChange({ status: "present", note: null })}
+          aria-expanded={mark ? expanded : undefined}
+          aria-label={mark ? `${name}: ${label}. Change.` : `${name}: not recorded. Mark present.`}
           className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pr-1 pl-3.5 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
         >
           <span className="min-w-0 flex-1">
@@ -225,15 +258,28 @@ function AthleteRow({ athlete, mark, expanded, onToggleExpanded, onChange }: Row
             {mark ? label : "Tap"}
           </span>
         </button>
-        <button
-          type="button"
-          onClick={onToggleExpanded}
-          aria-expanded={expanded}
-          aria-label={`More options for ${name}`}
-          className="flex w-12 items-center justify-center text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
-        >
-          <Ellipsis className="size-5" />
-        </button>
+
+        {mark?.status === "present" ? (
+          <button
+            type="button"
+            onClick={() => onChange({ status: "lesson", note: null })}
+            aria-label={`Add a lesson for ${name}`}
+            className={cn(sideButtonClass, "gap-1 px-3 text-sm font-semibold text-foreground")}
+          >
+            <Plus className="size-4" />
+            Lesson
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggleExpanded}
+            aria-expanded={expanded}
+            aria-label={`More options for ${name}`}
+            className={cn(sideButtonClass, "w-12 text-muted-foreground")}
+          >
+            <Ellipsis className="size-5" />
+          </button>
+        )}
       </div>
 
       {expanded && <MoreOptions mark={mark} onChange={onChange} />}
@@ -248,13 +294,21 @@ function MoreOptions({ mark, onChange }: Pick<RowProps, "mark" | "onChange">) {
   return (
     <div className="flex flex-col gap-2 border-t bg-card p-3">
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          className={cn(optionClass, "border-orange-600 text-orange-800")}
-          onClick={() => onChange({ status: "absent", note: null })}
-        >
-          Absent
-        </Button>
+        {(["present", "lesson", "absent"] as const).map((status) => {
+          const current = mark?.status === status;
+          return (
+            <Button
+              key={status}
+              variant="outline"
+              aria-pressed={current}
+              disabled={current}
+              className={cn(optionClass, current ? cn(PILL_CLASS[status], "disabled:opacity-100") : status === "absent" && "border-orange-600 text-orange-800")}
+              onClick={() => onChange({ status, note: null })}
+            >
+              {MARK_STYLE[status].label}
+            </Button>
+          );
+        })}
         {OTHER_REASONS.map((reason) => (
           <Button key={reason} variant="outline" className={optionClass} onClick={() => onChange({ status: "other", note: reason })}>
             {reason}

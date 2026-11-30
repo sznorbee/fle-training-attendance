@@ -14,7 +14,7 @@ sheet once a day.
 
 | Screen | Who | Purpose |
 | --- | --- | --- |
-| `/attendance` | coaches, federation | Record one day: pick it in the week strip, tap a name once for present and twice for lesson, use ⋯ for absent or a reason, then "Finish" marks the rest absent (with undo) |
+| `/attendance` | coaches, federation | Record one day: pick it in the week strip, tap a name for present, "+ Lesson" to add a lesson, ⋯ for absent or a reason; a recorded name only opens its options, changes can be undone, and "Finish" marks the rest absent |
 | `/overview` | coaches, federation | Month grid like the spreadsheet, with +, −, % and lessons |
 | `/athletes/[id]` | everyone allowed to see that athlete | Season summary and month-by-month record |
 | `/admin` | federation, club admins | Manage who has access (club admins: their own club only); federation also imports the .xlsx and runs/inspects the sheet sync |
