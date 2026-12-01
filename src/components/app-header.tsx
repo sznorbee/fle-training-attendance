@@ -36,7 +36,7 @@ export async function AppHeader() {
     <>
       <Link href="/" aria-label="Home" className="flex size-8 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
         {logo ? (
-          <Image src={logo} alt={`${logoName === "FEDERATION" ? "Federation" : logoName} logo`} width={32} height={32} loading="eager" className="size-8" />
+          <Image src={logo} alt={`${logoName === "FEDERATION" ? "Federation" : logoName} logo`} width={32} height={32} loading="eager" className="size-8 rounded-[4px]" />
         ) : (
           <Swords className="size-5 text-primary" aria-hidden />
         )}
