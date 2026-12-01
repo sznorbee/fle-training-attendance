@@ -95,6 +95,11 @@ export const members = pgTable("members", {
   clubId: integer("club_id").references(() => clubs.id, { onDelete: "set null" }),
   athleteId: integer("athlete_id").references(() => athletes.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** First and latest time this person used the app with a confirmed e-mail. */
+  firstSeenAt: timestamp("first_seen_at", { withTimezone: true }),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  /** Set when they signed in before confirming their e-mail address. */
+  unverifiedSeenAt: timestamp("unverified_seen_at", { withTimezone: true }),
 });
 
 export const syncRuns = pgTable("sync_runs", {

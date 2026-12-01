@@ -4,6 +4,8 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { assignableRoles, canAdminister } from "@/lib/auth/permissions";
 import { requireMemberManager } from "@/lib/auth/session";
+import { accountStatus, relativeDay, shortDate, signedUpAt } from "@/lib/account-status";
+import { getAuthAccounts } from "@/server/accounts";
 import { listMembers } from "@/server/members";
 import { getClubCode, listAthletes, listClubs } from "@/server/roster";
 import { countPendingMarks, getLastSyncRun, isSheetSyncConfigured } from "@/server/sync";
@@ -67,12 +69,28 @@ async function FederationTools() {
 async function Admin() {
   const viewer = await requireMemberManager();
   const isFederation = canAdminister(viewer);
-  const [members, clubs, athletes, clubCode] = await Promise.all([
+  const [members, clubs, athletes, clubCode, authAccounts] = await Promise.all([
     listMembers(viewer),
     listClubs(),
     listAthletes(viewer),
     getClubCode(viewer),
+    getAuthAccounts(),
   ]);
+  const now = new Date();
+  const people = members.map((member) => {
+    // `undefined` = the sign-in service could not be asked; `null` = it has no account for this address.
+    const auth = authAccounts ? (authAccounts.get(member.email) ?? null) : undefined;
+    const signedUp = signedUpAt(member, auth);
+    return {
+      ...member,
+      account: {
+        status: accountStatus(member, auth),
+        added: shortDate(member.createdAt),
+        signedUp: signedUp ? shortDate(signedUp) : null,
+        lastSeen: member.lastSeenAt ? relativeDay(member.lastSeenAt, now) : null,
+      },
+    };
+  });
 
   return (
     <>
@@ -92,7 +110,8 @@ async function Admin() {
         </CardHeader>
         <CardContent>
           <MembersPanel
-            members={members}
+            people={people}
+            signUpDetailsKnown={authAccounts !== null}
             // Only the federation chooses a club; a club admin's entries are for their own club.
             clubs={isFederation ? clubs : []}
             athletes={athletes}

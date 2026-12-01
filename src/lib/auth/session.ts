@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { members } from "@/db/schema";
+import { recordSeen, recordUnverifiedSeen } from "@/server/accounts";
 import { DEV_AUTH_COOKIE, isDevAuth, neonAuth, SIGN_IN_PATH } from "./neon";
 import { canManageMembers, type Viewer } from "./permissions";
 
@@ -51,10 +52,14 @@ export const getAccess = cache(async (): Promise<Access> => {
 
   // Roles are granted by e-mail address, so the address must be proven.
   const mustBeVerified = process.env.REQUIRE_VERIFIED_EMAIL !== "false";
-  if (mustBeVerified && !user.emailVerified) return { state: "unverified", user };
+  if (mustBeVerified && !user.emailVerified) {
+    await recordUnverifiedSeen(user.email);
+    return { state: "unverified", user };
+  }
 
   const [member] = await db.select().from(members).where(eq(members.email, user.email)).limit(1);
   if (member) {
+    await recordSeen(member.id);
     return {
       state: "ok",
       viewer: {
