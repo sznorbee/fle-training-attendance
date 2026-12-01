@@ -12,9 +12,11 @@ import { requireViewer } from "@/lib/auth/session";
 import { clampToSeason, formatDay, isInSeason, isIsoDate, season, seasonStartYear, today, weekOf } from "@/lib/dates";
 import { firstValue, idParam, type RawSearchParams } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
-import { getMarks, getRecordedDays } from "@/server/attendance";
+import { countRecordedPerDay, getMarks } from "@/server/attendance";
 import { listAthletes, listClubs, listSquads } from "@/server/roster";
 import { AttendanceBoard, type BoardMark } from "./attendance-board";
+import { dayStatus } from "@/lib/day-status";
+import { DayProgressProvider } from "./day-progress";
 import { WeekStrip } from "./week-strip";
 
 export const metadata: Metadata = { title: "Attendance" };
@@ -46,9 +48,9 @@ async function Attendance({ searchParams }: Props) {
     .sort((a, b) => byName.compare(`${a.familyName} ${a.givenName}`, `${b.familyName} ${b.givenName}`));
   const athleteIds = athletes.map((athlete) => athlete.id);
   const week = weekOf(day);
-  const [marks, recordedDays] = await Promise.all([
+  const [marks, recordedPerDay] = await Promise.all([
     getMarks(athleteIds, day, day),
-    getRecordedDays(athleteIds, week[0], week[6]),
+    countRecordedPerDay(athleteIds, week[0], week[6]),
   ]);
   const initialMarks = Object.fromEntries(
     marks.map((mark) => [mark.athleteId, { status: mark.status, note: mark.note } as BoardMark]),
@@ -72,72 +74,74 @@ async function Attendance({ searchParams }: Props) {
 
   return (
     <>
-      <h1 className="sr-only">
-        Attendance for {formatDay(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-      </h1>
+      <DayProgressProvider>
+        <h1 className="sr-only">
+          Attendance for {formatDay(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        </h1>
 
-      <WeekStrip
-        day={day}
-        today={now}
-        season={currentSeason}
-        recordedDays={recordedDays}
-        context={viewer.role === "federation" ? (clubLabel ?? "All clubs") : clubLabel}
-        hrefFor={(date) => href(date)}
-      />
+        <WeekStrip
+          day={day}
+          today={now}
+          season={currentSeason}
+          statusByDay={new Map([...recordedPerDay].map(([date, recorded]) => [date, dayStatus(recorded, athletes.length)]))}
+          context={viewer.role === "federation" ? (clubLabel ?? "All clubs") : clubLabel}
+          hrefFor={(date) => href(date)}
+        />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="Squad" className="flex flex-wrap gap-2">
-          {squadChips.map((chip) => (
-            <Link
-              key={chip.label}
-              href={href(day, chip.id ?? 0)}
-              aria-current={chip.id === squadId ? "true" : undefined}
-              className={cn(
-                "inline-flex h-11 items-center rounded-full border px-4 text-sm font-medium capitalize outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                chip.id === squadId ? "border-foreground bg-foreground text-background" : "border-input bg-card hover:bg-accent",
-              )}
-            >
-              {chip.label.toLowerCase()} {chip.count}
-            </Link>
-          ))}
-        </nav>
-        <RosterFilters action="/attendance" clubs={clubs} clubId={clubId}>
-          {squadId && <input type="hidden" name="squad" value={squadId} />}
-          <Input
-            type="date"
-            name="date"
-            defaultValue={day}
-            min={currentSeason.first}
-            max={currentSeason.last}
-            aria-label="Jump to a date"
-            className="h-11 w-auto"
-          />
-        </RosterFilters>
-      </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <nav aria-label="Squad" className="flex flex-wrap gap-2">
+            {squadChips.map((chip) => (
+              <Link
+                key={chip.label}
+                href={href(day, chip.id ?? 0)}
+                aria-current={chip.id === squadId ? "true" : undefined}
+                className={cn(
+                  "inline-flex h-11 items-center rounded-full border px-4 text-sm font-medium capitalize outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                  chip.id === squadId ? "border-foreground bg-foreground text-background" : "border-input bg-card hover:bg-accent",
+                )}
+              >
+                {chip.label.toLowerCase()} {chip.count}
+              </Link>
+            ))}
+          </nav>
+          <RosterFilters action="/attendance" clubs={clubs} clubId={clubId}>
+            {squadId && <input type="hidden" name="squad" value={squadId} />}
+            <Input
+              type="date"
+              name="date"
+              defaultValue={day}
+              min={currentSeason.first}
+              max={currentSeason.last}
+              aria-label="Jump to a date"
+              className="h-11 w-auto"
+            />
+          </RosterFilters>
+        </div>
 
-      {!isInSeason(day, currentSeason) ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>This day is outside season {currentSeason.label}</CardTitle>
-            <CardDescription>
-              Attendance can be recorded from {formatDay(currentSeason.first, { day: "numeric", month: "long", year: "numeric" })}{" "}
-              to {formatDay(currentSeason.last, { day: "numeric", month: "long", year: "numeric" })}.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild className="h-11">
-              <Link href={href(clampToSeason(now, currentSeason))}>Go to the current day</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      ) : athletes.length === 0 ? (
-        <p className="text-muted-foreground">
-          No athletes to show. {viewer.role === "federation" ? "Import the attendance file on the Admin page first." : "Ask your federation to import the attendance file."}
-        </p>
-      ) : (
-        // The key resets the board's local state when the day or filters change.
-        <AttendanceBoard key={href(day)} day={day} athletes={athletes} initialMarks={initialMarks} />
-      )}
+        {!isInSeason(day, currentSeason) ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>This day is outside season {currentSeason.label}</CardTitle>
+              <CardDescription>
+                Attendance can be recorded from {formatDay(currentSeason.first, { day: "numeric", month: "long", year: "numeric" })}{" "}
+                to {formatDay(currentSeason.last, { day: "numeric", month: "long", year: "numeric" })}.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild className="h-11">
+                <Link href={href(clampToSeason(now, currentSeason))}>Go to the current day</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : athletes.length === 0 ? (
+          <p className="text-muted-foreground">
+            No athletes to show. {viewer.role === "federation" ? "Import the attendance file on the Admin page first." : "Ask your federation to import the attendance file."}
+          </p>
+        ) : (
+          // The key resets the board's local state when the day or filters change.
+          <AttendanceBoard key={href(day)} day={day} athletes={athletes} initialMarks={initialMarks} />
+        )}
+      </DayProgressProvider>
     </>
   );
 }

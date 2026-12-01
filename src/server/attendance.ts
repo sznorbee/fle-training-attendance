@@ -1,5 +1,5 @@
 import "server-only";
-import { and, between, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, between, countDistinct, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { athletes, attendance, type MarkStatus } from "@/db/schema";
 import { canEditAthlete, type Viewer } from "@/lib/auth/permissions";
@@ -97,11 +97,15 @@ export async function clearMarks(viewer: Viewer, athleteIds: number[], day: IsoD
     .where(and(inArray(attendance.athleteId, allowed), eq(attendance.day, day)));
 }
 
-/** Days in the range on which at least one of the athletes has a mark. */
-export async function getRecordedDays(athleteIds: number[], from: IsoDate, to: IsoDate): Promise<Set<IsoDate>> {
-  if (athleteIds.length === 0) return new Set();
+/** For each day in the range with marks: how many of the athletes have one. */
+export async function countRecordedPerDay(
+  athleteIds: number[],
+  from: IsoDate,
+  to: IsoDate,
+): Promise<Map<IsoDate, number>> {
+  if (athleteIds.length === 0) return new Map();
   const rows = await db
-    .selectDistinct({ day: attendance.day })
+    .select({ day: attendance.day, recorded: countDistinct(attendance.athleteId) })
     .from(attendance)
     .where(
       and(
@@ -109,6 +113,7 @@ export async function getRecordedDays(athleteIds: number[], from: IsoDate, to: I
         between(attendance.day, from, to),
         ne(attendance.status, "cleared"),
       ),
-    );
-  return new Set(rows.map((row) => row.day));
+    )
+    .groupBy(attendance.day);
+  return new Map(rows.map((row) => [row.day, row.recorded]));
 }

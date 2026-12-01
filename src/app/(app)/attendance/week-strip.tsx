@@ -2,13 +2,15 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { addDays, formatDay, isInSeason, isoWeekNumber, weekOf, type IsoDate, type Season } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import type { DayStatus } from "@/lib/day-status";
+import { DayDot } from "./day-progress";
 
 type Props = {
   day: IsoDate;
   today: IsoDate;
   season: Season;
-  /** Days of the shown week that already have marks. */
-  recordedDays: Set<IsoDate>;
+  /** How complete each day of the shown week is; missing days have no marks. */
+  statusByDay: Map<IsoDate, DayStatus>;
   /** Short context shown next to the week number, e.g. the club. */
   context?: string;
   hrefFor: (day: IsoDate) => string;
@@ -18,7 +20,7 @@ const arrowClass =
   "inline-flex size-11 items-center justify-center rounded-xl border border-input bg-card outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /** Week-at-a-glance day picker: one tap to switch day, a dot where marks exist. */
-export function WeekStrip({ day, today, season, recordedDays, context, hrefFor }: Props) {
+export function WeekStrip({ day, today, season, statusByDay, context, hrefFor }: Props) {
   const week = weekOf(day);
   const previousWeek = addDays(day, -7);
   const nextWeek = addDays(day, 7);
@@ -63,15 +65,19 @@ export function WeekStrip({ day, today, season, recordedDays, context, hrefFor }
       <ol className="flex gap-1.5">
         {week.map((date) => {
           const selected = date === day;
-          const recorded = recordedDays.has(date);
           const content = (
             <>
-              <span className="text-[11px] font-semibold uppercase">{formatDay(date, { weekday: "short" })}</span>
-              <span className="text-lg leading-none font-bold">{Number(date.slice(8))}</span>
-              <span
-                aria-hidden
-                className={cn("size-1.5 rounded-full", recorded ? (selected ? "bg-background" : "bg-primary") : "bg-transparent")}
-              />
+              <span className="sr-only">
+                {formatDay(date, { weekday: "long", day: "numeric", month: "long" })}
+                {date === today && ", today"}
+              </span>
+              <span aria-hidden className="text-[11px] font-semibold uppercase">
+                {formatDay(date, { weekday: "short" })}
+              </span>
+              <span aria-hidden className="text-lg leading-none font-bold">
+                {Number(date.slice(8))}
+              </span>
+              <DayDot date={date} status={statusByDay.get(date) ?? "none"} selected={selected} live={selected} />
             </>
           );
           const boxClass = "flex h-16 flex-col items-center justify-center gap-1 rounded-xl border";
@@ -81,7 +87,6 @@ export function WeekStrip({ day, today, season, recordedDays, context, hrefFor }
                 <Link
                   href={hrefFor(date)}
                   aria-current={selected ? "date" : undefined}
-                  aria-label={`${formatDay(date, { weekday: "long", day: "numeric", month: "long" })}${recorded ? ", has marks" : ""}${date === today ? ", today" : ""}`}
                   className={cn(
                     boxClass,
                     "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
@@ -99,6 +104,14 @@ export function WeekStrip({ day, today, season, recordedDays, context, hrefFor }
           );
         })}
       </ol>
+      <p className="flex justify-end gap-3 text-xs text-muted-foreground" aria-hidden>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2 rounded-full border-[1.5px] border-primary" /> partly recorded
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2 rounded-full border-[1.5px] border-primary bg-primary" /> everyone recorded
+        </span>
+      </p>
     </section>
   );
 }

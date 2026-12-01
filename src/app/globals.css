@@ -1,3 +1,8 @@
+/* Cascade layer order. The sign-in library's base styles (neon-auth) must rank
+   below Tailwind's utilities, or its "* { border-color }" overrides every border
+   colour utility in the app. */
+@layer properties, theme, base, neon-auth, components, utilities;
+
 @import "tailwindcss";
 @import "@neondatabase/auth-ui/tailwind";
 

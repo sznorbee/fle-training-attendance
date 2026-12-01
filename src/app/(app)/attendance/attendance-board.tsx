@@ -9,6 +9,8 @@ import { MARK_STYLE, OTHER_REASONS, type RecordableStatus } from "@/lib/mark-sty
 import { cn } from "@/lib/utils";
 import type { RosterAthlete } from "@/server/roster";
 import { clearMarksAction, markUnrecordedAbsentAction, saveMarkAction, type ActionResult } from "./actions";
+import { dayStatus } from "@/lib/day-status";
+import { useReportDayStatus } from "./day-progress";
 
 export type BoardMark = { status: RecordableStatus; note: string | null };
 type Marks = Record<number, BoardMark | undefined>;
@@ -51,6 +53,11 @@ export function AttendanceBoard({ day, athletes, initialMarks }: Props) {
   }, [undo]);
 
   const unrecorded = athletes.filter((athlete) => !marks[athlete.id]);
+
+  // Keep the selected day's dot in the week strip in step with the board.
+  const reportDayStatus = useReportDayStatus();
+  const status = dayStatus(athletes.length - unrecorded.length, athletes.length);
+  useEffect(() => reportDayStatus?.({ day, status }), [reportDayStatus, day, status]);
   const count = (status: RecordableStatus) => athletes.filter((a) => marks[a.id]?.status === status).length;
   const needle = query.trim().toLowerCase();
   const visible = needle
