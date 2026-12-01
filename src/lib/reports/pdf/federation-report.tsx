@@ -4,6 +4,7 @@ import { LOW_RECORDED_SHARE } from "@/lib/reports/compute";
 import { formatRate } from "@/lib/stats";
 import type { FederationReport } from "@/server/reports";
 import { cell, KpiRow, RATE_DEFINITION, RateBar, ReportFooter, ReportHeader, TableHead, type Column } from "./parts";
+import { logoPath } from "../logos";
 import { ink, styles } from "./theme";
 
 const CLUB_COLUMNS: Column[] = [
@@ -31,6 +32,7 @@ export function FederationReportDocument({ report }: { report: FederationReport 
           eyebrow="Federation overview"
           title="All clubs"
           subtitle={`${report.squadCount} squads · ${report.clubs.length} clubs · ${report.athleteCount} athletes`}
+          logo={logoPath("FEDERATION")}
           logoText="FED"
           periodLabel={period.label}
           periodDetail={`${formatDay(period.first, { day: "numeric", month: "short" })} – ${formatDay(period.last, { day: "numeric", month: "short", year: "numeric" })}`}

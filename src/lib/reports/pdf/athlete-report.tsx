@@ -3,6 +3,7 @@ import { daysInMonth, formatDay, isoDate } from "@/lib/dates";
 import { formatRate } from "@/lib/stats";
 import type { AthleteReport } from "@/server/reports";
 import { cell, KpiRow, MarkLegend, RATE_DEFINITION, ReportFooter, ReportHeader, TableHead, type Column } from "./parts";
+import { logoPath } from "../logos";
 import { ink, MARK_CELL, styles } from "./theme";
 
 const COLUMNS: Column[] = [
@@ -32,6 +33,7 @@ export function AthleteReportDocument({ report, options }: { report: AthleteRepo
           eyebrow="Athlete attendance report"
           title={report.name}
           subtitle={subtitle}
+          logo={logoPath(report.clubCode)}
           logoText={report.clubCode ?? "LOGO"}
           periodLabel={period.label}
           periodDetail={`${period.months.length} ${period.months.length === 1 ? "month" : "months"} · ${formatDay(period.first, { day: "numeric", month: "short" })} – ${formatDay(period.last, { day: "numeric", month: "short" })}`}

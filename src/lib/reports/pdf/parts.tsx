@@ -1,4 +1,4 @@
-import { Text, View } from "@react-pdf/renderer";
+import { Image, Text, View } from "@react-pdf/renderer";
 import { formatRate } from "@/lib/stats";
 import { ink, MARK_CELL, styles } from "./theme";
 
@@ -6,6 +6,8 @@ type HeaderProps = {
   eyebrow: string;
   title: string;
   subtitle: string;
+  /** Logo file to print, or null for a placeholder with `logoText`. */
+  logo: string | null;
   /** Club code or federation initials for the logo placeholder. */
   logoText: string;
   periodLabel: string;
@@ -14,21 +16,27 @@ type HeaderProps = {
   createdBy: string;
 };
 
-/** Report header; the square on the left is a placeholder until club logos are added. */
+/** Report header, with the club's (or federation's) logo, or a placeholder square. */
 export function ReportHeader(props: HeaderProps) {
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 12, paddingBottom: 10, borderBottomWidth: 1.5, borderBottomColor: ink.text }}>
-      <View
-        style={{ width: 44, height: 44, borderRadius: 6, borderWidth: 1, borderColor: ink.rule, alignItems: "center", justifyContent: "center" }}
-      >
-        <Text style={{ fontSize: 8, fontWeight: 700, color: ink.muted }}>{props.logoText}</Text>
-      </View>
-      <View style={{ flexGrow: 1 }}>
+      {props.logo ? (
+        // eslint-disable-next-line jsx-a11y/alt-text -- a PDF image, not an HTML <img>: it takes no alt text
+        <Image src={props.logo} style={{ width: 44, height: 44 }} />
+      ) : (
+        <View
+          style={{ width: 44, height: 44, borderRadius: 6, borderWidth: 1, borderColor: ink.rule, alignItems: "center", justifyContent: "center" }}
+        >
+          <Text style={{ fontSize: 8, fontWeight: 700, color: ink.muted }}>{props.logoText}</Text>
+        </View>
+      )}
+      {/* Shrinks and wraps, so a long subtitle never runs into the period column. */}
+      <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 9, fontWeight: 600, letterSpacing: 0.8, color: ink.muted, textTransform: "uppercase" }}>{props.eyebrow}</Text>
         <Text style={{ fontSize: 24, fontWeight: 700, marginTop: 1 }}>{props.title}</Text>
         <Text style={{ fontSize: 10, color: ink.muted, marginTop: 2 }}>{props.subtitle}</Text>
       </View>
-      <View style={{ alignItems: "flex-end", gap: 1.5 }}>
+      <View style={{ alignItems: "flex-end", gap: 1.5, flexShrink: 0 }}>
         <Text style={{ fontSize: 13, fontWeight: 700 }}>{props.periodLabel}</Text>
         <Text style={{ fontSize: 9, color: ink.muted }}>{props.periodDetail}</Text>
         <Text style={{ fontSize: 9, color: ink.muted }}>

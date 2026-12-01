@@ -5,9 +5,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Large CommonJS packages: load them from node_modules at runtime.
   serverExternalPackages: ["exceljs", "@react-pdf/renderer"],
-  // The report fonts are read from disk at runtime, so ship them with the function.
+  // The report fonts and logos are read from disk at runtime, so ship them with the function.
   outputFileTracingIncludes: {
-    "/api/reports": ["./src/lib/reports/fonts/**/*"],
+    "/api/reports": ["./src/lib/reports/fonts/**/*", "./src/lib/reports/logos/**/*.png"],
   },
   experimental: {
     // The attendance workbook is uploaded through a Server Action.

@@ -4,6 +4,7 @@ import { LOW_ATTENDANCE_RATE } from "@/lib/reports/compute";
 import { formatRate } from "@/lib/stats";
 import type { ClubReport } from "@/server/reports";
 import { BarChart, cell, KpiRow, RATE_DEFINITION, RateBar, ReportFooter, ReportHeader, TableHead, type Column } from "./parts";
+import { logoPath } from "../logos";
 import { ink, styles } from "./theme";
 
 const COLUMNS: Column[] = [
@@ -37,6 +38,7 @@ export function ClubReportDocument({ report }: { report: ClubReport }) {
           eyebrow="Club attendance report"
           title={report.clubCode}
           subtitle={subtitle}
+          logo={logoPath(report.clubCode)}
           logoText={report.clubCode}
           periodLabel={period.label}
           periodDetail={`${formatDay(period.first, { day: "numeric", month: "short" })} – ${formatDay(period.last, { day: "numeric", month: "short", year: "numeric" })} · ${report.days.length} training days`}
