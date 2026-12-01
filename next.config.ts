@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs", "@react-pdf/renderer"],
   // The report fonts and logos are read from disk at runtime, so ship them with the function.
   outputFileTracingIncludes: {
-    "/api/reports": ["./src/lib/reports/fonts/**/*", "./src/lib/reports/logos/**/*.png"],
+    "/api/reports": ["./src/lib/reports/fonts/**/*", "./src/assets/logos/**/*.png"],
   },
   experimental: {
     // The attendance workbook is uploaded through a Server Action.

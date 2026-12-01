@@ -2,7 +2,7 @@ import "server-only";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-const LOGO_DIR = path.join(process.cwd(), "src/lib/reports/logos");
+const LOGO_DIR = path.join(process.cwd(), "src/assets/logos");
 
 /** The logo file for a club code ("CEL") or "FEDERATION", if one has been added. */
 export function logoPath(name: string | null): string | null {

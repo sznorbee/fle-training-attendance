@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { Swords } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -7,8 +6,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <>
       <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4">
-          <Swords className="size-5 shrink-0 text-primary" aria-hidden />
-          <Suspense>
+          <Suspense fallback={<span className="size-8 shrink-0" />}>
             <AppHeader />
           </Suspense>
         </div>
