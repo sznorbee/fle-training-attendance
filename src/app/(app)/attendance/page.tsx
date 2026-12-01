@@ -62,7 +62,10 @@ async function Attendance({ searchParams }: Props) {
     if (clubId) query.set("club", String(clubId));
     return `/attendance?${query}`;
   };
-  const clubLabel = clubs?.find((club) => club.id === clubId)?.code ?? athletes[0]?.clubCode ?? undefined;
+  // The federation sees the club it filtered on, or all clubs; everyone else sees their own club.
+  const clubLabel = clubs
+    ? (clubs.find((club) => club.id === clubId)?.code ?? "All clubs")
+    : (clubAthletes[0]?.clubCode ?? undefined);
   const squadChips = [
     { id: undefined, label: "All", count: clubAthletes.length },
     ...squads.map((squad) => ({
@@ -84,7 +87,7 @@ async function Attendance({ searchParams }: Props) {
           today={now}
           season={currentSeason}
           statusByDay={new Map([...recordedPerDay].map(([date, recorded]) => [date, dayStatus(recorded, athletes.length)]))}
-          context={viewer.role === "federation" ? (clubLabel ?? "All clubs") : clubLabel}
+          context={clubLabel}
           hrefFor={(date) => href(date)}
         />
 
