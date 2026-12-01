@@ -3,8 +3,12 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  // exceljs is a large CommonJS package; load it from node_modules at runtime.
-  serverExternalPackages: ["exceljs"],
+  // Large CommonJS packages: load them from node_modules at runtime.
+  serverExternalPackages: ["exceljs", "@react-pdf/renderer"],
+  // The report fonts are read from disk at runtime, so ship them with the function.
+  outputFileTracingIncludes: {
+    "/api/reports": ["./src/lib/reports/fonts/**/*"],
+  },
   experimental: {
     // The attendance workbook is uploaded through a Server Action.
     serverActions: { bodySizeLimit: "6mb" },

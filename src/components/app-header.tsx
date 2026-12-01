@@ -6,11 +6,17 @@ import { getClubCode } from "@/server/roster";
 
 function navLinks(viewer: Viewer): NavLink[] {
   if (!canRecordAttendance(viewer)) {
-    return viewer.athleteId ? [{ href: `/athletes/${viewer.athleteId}`, label: "My attendance" }] : [];
+    return viewer.athleteId
+      ? [
+          { href: `/athletes/${viewer.athleteId}`, label: "My attendance" },
+          { href: "/reports", label: "Reports" },
+        ]
+      : [];
   }
   return [
     { href: "/attendance", label: "Attendance" },
     { href: "/overview", label: "Overview" },
+    { href: "/reports", label: "Reports" },
     ...(canManageMembers(viewer) ? [{ href: "/admin", label: "Admin" }] : []),
   ];
 }

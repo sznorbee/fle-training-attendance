@@ -17,6 +17,7 @@ sheet once a day.
 | `/attendance` | coaches, federation | Record one day: pick it in the week strip, tap a name for present, "+ Lesson" to add a lesson, ⋯ for absent or a reason; a recorded name only opens its options, changes can be undone, and "Finish" marks the rest absent |
 | `/overview` | coaches, federation | Month grid like the spreadsheet, with +, −, % and lessons |
 | `/athletes/[id]` | everyone allowed to see that athlete | Season summary and month-by-month record |
+| `/reports` | everyone | PDF reports for whole months: club report (coaches, club admins, federation), athlete report (own record for athletes), federation overview (federation only) |
 | `/admin` | federation, club admins | Manage who has access (club admins: their own club only); federation also imports the .xlsx and runs/inspects the sheet sync |
 
 ### Roles
@@ -108,4 +109,7 @@ src/
     sheet/        spreadsheet layout parser, mark <-> cell mapping, xlsx + Google clients
   server/         use-cases: roster, attendance, import, sync, members
 drizzle/          SQL migrations
+
+src/lib/reports/  report periods and figures (tested), PDF layouts (@react-pdf/renderer)
+                  and the Geist fonts they embed (SIL Open Font License)
 ```
